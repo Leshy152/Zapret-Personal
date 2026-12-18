@@ -1,0 +1,10 @@
+/target/
+*.dpapi
+*.pem
+*.key
+*.pfx
+.env
+/config.json
+/*.exe
+/*.sig
+*.log
