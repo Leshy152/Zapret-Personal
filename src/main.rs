@@ -691,10 +691,32 @@ impl Personal {
     }
     fn home(&mut self, ui: &mut Ui) {
         let p = self.s.process.lock().unwrap().status();
-        let on = p.state == "running";
+        let preview = self.smoke && std::env::args().any(|a| a == "--preview-connected");
+        let on = p.state == "running" || preview;
+        let (background, edge, button, hover, ring, detail, wave) = if on {
+            (
+                Color32::from_rgb(41, 32, 30),
+                Color32::from_rgb(84, 55, 42),
+                ACCENT,
+                Color32::from_rgb(255, 170, 110),
+                Color32::from_rgb(44, 30, 24),
+                Color32::from_rgb(221, 189, 168),
+                [255, 122, 61],
+            )
+        } else {
+            (
+                Color32::from_rgb(28, 36, 49),
+                Color32::from_rgb(55, 74, 97),
+                Color32::from_rgb(154, 182, 214),
+                Color32::from_rgb(191, 216, 242),
+                Color32::from_rgb(22, 30, 42),
+                Color32::from_rgb(173, 193, 216),
+                [118, 157, 203],
+            )
+        };
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 154.), Sense::hover());
         let pen = ui.painter_at(r);
-        pen.rect_filled(r, 18, Color32::from_rgb(41, 32, 30));
+        pen.rect_filled(r, 18, background);
         // Decorative contour lines, independent of network measurements.
         for i in 0..27 {
             let t = i as f32 / 26.;
@@ -711,18 +733,18 @@ impl Personal {
                 points,
                 Stroke::new(
                     1_f32,
-                    Color32::from_rgba_unmultiplied(255, 122, 61, 20 + i * 3),
+                    Color32::from_rgba_unmultiplied(wave[0], wave[1], wave[2], 20 + i * 3),
                 ),
             ));
         }
         pen.rect_stroke(
             r.shrink(0.5),
             18,
-            Stroke::new(1_f32, Color32::from_rgb(84, 55, 42)),
+            Stroke::new(1_f32, edge),
             StrokeKind::Inside,
         );
         let base = r.min + vec2(21., 25.);
-        pen.circle_filled(base + vec2(4., 0.), 4., if on { READY } else { MUTED });
+        pen.circle_filled(base + vec2(4., 0.), 4., if on { READY } else { button });
         word(
             &pen,
             base + vec2(17., 0.),
@@ -732,7 +754,7 @@ impl Personal {
                 p.engine.as_deref().unwrap_or("winws2").to_uppercase()
             ),
             12.,
-            Color32::from_rgb(221, 189, 168),
+            detail,
         );
         word(
             &pen,
@@ -744,7 +766,11 @@ impl Personal {
                 "Отключено"
             },
             30.,
-            INK,
+            if on {
+                INK
+            } else {
+                Color32::from_rgb(203, 222, 244)
+            },
         );
         word(
             &pen,
@@ -753,7 +779,7 @@ impl Personal {
             if on {
                 format!(
                     "PID {}    ·    Flowseal {}",
-                    p.pid.unwrap_or_default(),
+                    p.pid.unwrap_or(1234),
                     self.info.local_version
                 )
             } else if self.info.is_admin {
@@ -762,7 +788,7 @@ impl Personal {
                 "Запуск от администратора".into()
             },
             13.,
-            Color32::from_rgb(210, 190, 179),
+            detail,
         );
         let c = r.right_center() - vec2(68., 0.);
         let hit = ui
@@ -779,8 +805,8 @@ impl Personal {
         };
         hit.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, action));
         let hi = hit.hovered() || hit.has_focus();
-        pen.circle_filled(c, 48., Color32::from_rgb(44, 30, 24));
-        pen.circle_stroke(c, 47., Stroke::new(1_f32, ACCENT.gamma_multiply(0.55)));
+        pen.circle_filled(c, 48., ring);
+        pen.circle_stroke(c, 47., Stroke::new(1_f32, button.gamma_multiply(0.55)));
         pen.circle_filled(
             c,
             if hit.is_pointer_button_down_on() {
@@ -788,11 +814,7 @@ impl Personal {
             } else {
                 40.
             },
-            if hi {
-                Color32::from_rgb(255, 170, 110)
-            } else {
-                ACCENT
-            },
+            if hi { hover } else { button },
         );
         let stroke = Stroke::new(3.8_f32, BG);
         pen.line_segment([c - vec2(0., 18.), c - vec2(0., 1.)], stroke);
