@@ -1,8 +1,10 @@
-# Zapret Personal
+# Zapret
 
 Приложение для Windows 10/11 x64 с управлением Zapret и TgWsProxy из одного окна. Интерфейс на Rust и egui, без WebView2. Требуется графический драйвер с OpenGL.
 
-**[Скачать Zapret-Personal.exe](https://github.com/Leshy152/Zapret-Personal/releases/latest/download/Zapret-Personal.exe)** · [Все выпуски и SHA-256](https://github.com/Leshy152/Zapret-Personal/releases)
+![Главное окно Zapret](preview.png)
+
+**[Скачать стабильный выпуск](https://github.com/Leshy152/Zapret-Personal/releases/latest/download/Zapret-Personal.exe)** · [Все выпуски и SHA-256](https://github.com/Leshy152/Zapret-Personal/releases)
 
 ## Первый запуск
 
@@ -19,7 +21,7 @@
 
 | Компонент | Источник | Проверка |
 |---|---|---|
-| [Zapret Personal](https://github.com/Leshy152/Zapret-Personal/releases) | Zapret-Personal.exe | SHA-256 и отдельная подпись Ed25519, связанная с номером версии |
+| [Zapret](https://github.com/Leshy152/Zapret-Personal/releases) | Zapret-Personal.exe | SHA-256 и отдельная подпись Ed25519, связанная с номером версии |
 | [Zapret Discord YouTube](https://github.com/Flowseal/zapret-discord-youtube/releases) | ZIP Flowseal | SHA-256 из GitHub, проверка путей ZIP и подписи драйвера Windows |
 | [TgWsProxy](https://github.com/Flowseal/tg-ws-proxy/releases) | TgWsProxy_windows.exe | SHA-256 из GitHub и сверка локального файла перед запуском |
 
@@ -38,3 +40,4 @@
 На Windows x64 с Rust stable, целью x86_64-pc-windows-gnu и MinGW-w64 (windres в PATH) выполните `cargo test --release --locked` и `cargo build --release --locked`. Результат — `target\release\zapret-personal.exe`. Для проверки окна без запуска стратегии используйте `--self-test`. [Порядок выпуска](RELEASING.md).
 
 На основе [zapret-ui 0.4.0](https://github.com/cani2223322-ux/zapret-ui/tree/3c3809703a85af91ab221aa579ec6d535014b64e) от cani2223322-ux. Встроенный комплект [Flowseal 2.0.0](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0) с пользовательскими шаблонами. [Уведомления о лицензиях](Flowseal-LICENSE.txt). Исходники компонентов [zapret2](https://github.com/bol-van/zapret2), [WinDivert](https://github.com/basil00/WinDivert), [Cygwin](https://cygwin.com/). TgWsProxy загружается отдельно. Проект не является официальным выпуском Flowseal.
+

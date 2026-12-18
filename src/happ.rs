@@ -39,7 +39,7 @@ pub fn url() -> String {
         .chain(YOUTUBE.split(','))
         .map(|d| format!("domain:{d}"))
         .collect();
-    let profile = serde_json::json!({"Name":"Zapret Personal - Discord + YouTube","GlobalProxy":true,"RouteOrder":"block-direct-proxy","DirectSites":sites,"DirectIp":["10.0.0.0/8","172.16.0.0/12","192.168.0.0/16","169.254.0.0/16","127.0.0.0/8","::1/128","fc00::/7","fe80::/10"],"BlockSites":[],"BlockIp":[],"ProxySites":[],"ProxyIp":[],"DomainStrategy":"AsIs","FakeDNS":false});
+    let profile = serde_json::json!({"Name":"Zapret - Discord + YouTube","GlobalProxy":true,"RouteOrder":"block-direct-proxy","DirectSites":sites,"DirectIp":["10.0.0.0/8","172.16.0.0/12","192.168.0.0/16","169.254.0.0/16","127.0.0.0/8","::1/128","fc00::/7","fe80::/10"],"BlockSites":[],"BlockIp":[],"ProxySites":[],"ProxyIp":[],"DomainStrategy":"AsIs","FakeDNS":false});
     format!(
         "happ://routing/onadd/{}",
         STANDARD.encode(profile.to_string())

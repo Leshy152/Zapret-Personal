@@ -19,7 +19,7 @@ if($env:ZAPRET_PERSONAL_MODE -eq 'off'){
 }
 if($env:ZAPRET_PERSONAL_MODE -ne 'on'){throw 'unknown operation'}
 $task=$service.NewTask(0)
-$task.RegistrationInfo.Description='Zapret Personal - restore selected strategy at user logon'
+$task.RegistrationInfo.Description='Zapret - restore selected strategy at user logon'
 $task.Principal.UserId=$id.User.Value
 $task.Principal.LogonType=3
 $task.Principal.RunLevel=1

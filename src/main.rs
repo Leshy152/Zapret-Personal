@@ -29,17 +29,93 @@ impl AppHandle {
             .map_err(|_| ())
     }
 }
-const GREEN: Color32 = Color32::from_rgb(34, 211, 146);
-const MUTED: Color32 = Color32::from_rgb(158, 172, 194);
-const PANEL: Color32 = Color32::from_rgb(22, 30, 44);
-const BG: Color32 = Color32::from_rgb(11, 14, 20);
+const ACCENT: Color32 = Color32::from_rgb(255, 139, 74);
+const READY: Color32 = Color32::from_rgb(115, 224, 179);
+const INK: Color32 = Color32::from_rgb(248, 245, 241);
+const MUTED: Color32 = Color32::from_rgb(165, 165, 174);
+const PANEL: Color32 = Color32::from_rgb(31, 31, 36);
+const EDGE: Color32 = Color32::from_rgb(54, 54, 61);
+const BG: Color32 = Color32::from_rgb(17, 17, 20);
 fn icon() -> IconData {
     eframe::icon_data::from_png_bytes(include_bytes!("../icons/128x128.png")).unwrap()
+}
+fn word(p: &Painter, at: Pos2, align: Align2, s: impl ToString, size: f32, color: Color32) {
+    p.text(at, align, s, FontId::proportional(size), color);
+}
+fn header(ui: &mut Ui, page: &mut usize) {
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 38.), Sense::hover());
+    let c = r.left_center() + vec2(17., 0.);
+    let pen = ui.painter();
+    pen.rect_filled(Rect::from_center_size(c, vec2(34., 34.)), 10, ACCENT);
+    pen.add(Shape::line(
+        vec![
+            c + vec2(-8., -7.),
+            c + vec2(7., -7.),
+            c + vec2(-7., 7.),
+            c + vec2(8., 7.),
+        ],
+        Stroke::new(3.5_f32, BG),
+    ));
+    word(
+        pen,
+        c + vec2(28., -1.),
+        Align2::LEFT_CENTER,
+        "Zapret",
+        23.,
+        INK,
+    );
+    word(
+        pen,
+        r.right_center(),
+        Align2::RIGHT_CENTER,
+        format!("v{}", updates::VERSION),
+        13.,
+        MUTED,
+    );
+    let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 38.), Sense::hover());
+    ui.painter()
+        .hline(bar.x_range(), bar.bottom(), Stroke::new(1_f32, EDGE));
+    for (i, title) in ["Главная", "Фильтры", "Списки", "Сервис"]
+        .iter()
+        .enumerate()
+    {
+        let w = bar.width() / 4.;
+        let tab = Rect::from_min_size(bar.min + vec2(w * i as f32, 0.), vec2(w, bar.height()));
+        let res = ui
+            .interact(tab, ui.id().with(("tab", i)), Sense::click())
+            .on_hover_cursor(CursorIcon::PointingHand);
+        res.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, *title));
+        if res.clicked() {
+            *page = i
+        }
+        let active = *page == i;
+        word(
+            ui.painter(),
+            tab.center() - vec2(0., 3.),
+            Align2::CENTER_CENTER,
+            title,
+            15.,
+            if active {
+                ACCENT
+            } else if res.hovered() || res.has_focus() {
+                INK
+            } else {
+                MUTED
+            },
+        );
+        if active {
+            ui.painter().rect_filled(
+                Rect::from_center_size(tab.center_bottom() - vec2(0., 1.), vec2(w - 24., 3.)),
+                2,
+                ACCENT,
+            );
+        }
+    }
 }
 fn tray(items: &[StrategyItem]) -> Option<TrayIcon> {
     let m = Menu::new();
     for (id, title) in [
-        ("show", "Открыть Zapret Personal"),
+        ("show", "Открыть Zapret"),
         ("toggle", "Включить / выключить Zapret"),
         ("tg", "TgWsProxy — включить / выключить"),
     ] {
@@ -60,7 +136,7 @@ fn tray(items: &[StrategyItem]) -> Option<TrayIcon> {
         .ok()?;
     let i = icon();
     TrayIconBuilder::new()
-        .with_tooltip("Zapret Personal")
+        .with_tooltip("Zapret")
         .with_menu_on_left_click(false)
         .with_menu(Box::new(m))
         .with_icon(tray_icon::Icon::from_rgba(i.rgba, i.width, i.height).ok()?)
@@ -197,11 +273,21 @@ impl Personal {
         style.visuals = Visuals::dark();
         style.visuals.panel_fill = BG;
         style.visuals.window_fill = PANEL;
-        style.visuals.widgets.inactive.bg_fill = Color32::from_rgb(35, 46, 64);
-        style.visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(35, 46, 64);
-        style.visuals.selection.bg_fill = Color32::from_rgb(17, 96, 77);
-        style.visuals.override_text_color = Some(Color32::from_rgb(237, 243, 251));
-        style.spacing.item_spacing = vec2(8., 9.);
+        style.visuals.widgets.inactive.bg_fill = Color32::from_rgb(49, 49, 56);
+        style.visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(49, 49, 56);
+        style.visuals.selection.bg_fill = Color32::from_rgb(131, 65, 35);
+        style.visuals.override_text_color = Some(INK);
+        style.visuals.hyperlink_color = ACCENT;
+        style.visuals.selection.stroke = Stroke::new(1_f32, ACCENT);
+        style.visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(72, 58, 52);
+        style.visuals.widgets.hovered.bg_stroke = Stroke::new(1_f32, ACCENT);
+        style.visuals.widgets.active.weak_bg_fill = Color32::from_rgb(99, 56, 36);
+        style.visuals.widgets.active.bg_stroke = Stroke::new(1_f32, ACCENT);
+        style.visuals.extreme_bg_color = BG;
+        style.spacing.item_spacing = vec2(10., 11.);
+        style
+            .text_styles
+            .insert(TextStyle::Small, FontId::proportional(12.));
         style.spacing.button_padding = vec2(10., 7.);
         style.spacing.interact_size.y = 30.;
         style
@@ -606,151 +692,315 @@ impl Personal {
     fn home(&mut self, ui: &mut Ui) {
         let p = self.s.process.lock().unwrap().status();
         let on = p.state == "running";
-        let color = if on {
-            GREEN
-        } else {
-            Color32::from_rgb(139, 158, 187)
-        };
-        ui.vertical_centered(|ui| {
-            ui.add_space(9.);
-            let (r, res) = ui.allocate_exact_size(vec2(152., 152.), Sense::click());
-            let c = r.center();
-            let pen = ui.painter();
-            for i in 0..10 {
-                pen.circle_filled(c, 75. - i as f32 * 2., color.gamma_multiply(0.025));
-            }
-            pen.circle_filled(c, 59., PANEL);
-            pen.circle_stroke(
-                c,
-                59.,
-                Stroke::new(2_f32, if res.hovered() { Color32::WHITE } else { color }),
-            );
-            let stroke = Stroke::new(5_f32, color);
-            pen.line_segment([c - vec2(0., 30.), c - vec2(0., 2.)], stroke);
-            pen.add(Shape::line(
-                (0..=60)
-                    .map(|i| c + Vec2::angled(-1.01 + 5.16 * i as f32 / 60.) * 26.)
-                    .collect(),
-                stroke,
-            ));
-            if res.clicked() {
-                self.run("toggle", "");
-            }
-            ui.label(
-                RichText::new(if on {
-                    "Подключено"
-                } else {
-                    "Отключено"
+        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 154.), Sense::hover());
+        let pen = ui.painter_at(r);
+        pen.rect_filled(r, 18, Color32::from_rgb(41, 32, 30));
+        // Decorative contour lines, independent of network measurements.
+        for i in 0..27 {
+            let t = i as f32 / 26.;
+            let points = (0..=100)
+                .map(|j| {
+                    let x = j as f32 / 100.;
+                    let y = 0.89 + 0.063 * (x * 8.0 + t * 2.4 - 1.).sin()
+                        - 0.082 * t
+                        - (0.29 + 0.38 * t) * x.powi(5);
+                    pos2(r.left() + x * r.width(), r.top() + y * r.height())
                 })
-                .size(26.)
-                .strong(),
-            );
-            if !self.info.is_admin {
-                ui.colored_label(
-                    Color32::GOLD,
-                    "При запуске Windows запросит права администратора",
-                );
+                .collect();
+            pen.add(Shape::line(
+                points,
+                Stroke::new(
+                    1_f32,
+                    Color32::from_rgba_unmultiplied(255, 122, 61, 20 + i * 3),
+                ),
+            ));
+        }
+        pen.rect_stroke(
+            r.shrink(0.5),
+            18,
+            Stroke::new(1_f32, Color32::from_rgb(84, 55, 42)),
+            StrokeKind::Inside,
+        );
+        let base = r.min + vec2(21., 25.);
+        pen.circle_filled(base + vec2(4., 0.), 4., if on { READY } else { MUTED });
+        word(
+            &pen,
+            base + vec2(17., 0.),
+            Align2::LEFT_CENTER,
+            format!(
+                "ZAPRET  /  {}",
+                p.engine.as_deref().unwrap_or("winws2").to_uppercase()
+            ),
+            12.,
+            Color32::from_rgb(221, 189, 168),
+        );
+        word(
+            &pen,
+            base + vec2(-1., 35.),
+            Align2::LEFT_CENTER,
+            if on {
+                "Подключено"
             } else {
-                ui.colored_label(
-                    MUTED,
-                    if on {
-                        format!(
-                            "{}   ·   PID {}",
-                            p.engine.unwrap_or_default(),
-                            p.pid.unwrap_or_default()
-                        )
-                    } else {
-                        "Нажмите на кнопку для запуска обхода".into()
-                    },
-                );
-            }
-        });
+                "Отключено"
+            },
+            30.,
+            INK,
+        );
+        word(
+            &pen,
+            base + vec2(0., 69.),
+            Align2::LEFT_CENTER,
+            if on {
+                format!(
+                    "PID {}    ·    Flowseal {}",
+                    p.pid.unwrap_or_default(),
+                    self.info.local_version
+                )
+            } else if self.info.is_admin {
+                "Готов к запуску".into()
+            } else {
+                "Запуск от администратора".into()
+            },
+            13.,
+            Color32::from_rgb(210, 190, 179),
+        );
+        let c = r.right_center() - vec2(68., 0.);
+        let hit = ui
+            .interact(
+                Rect::from_center_size(c, vec2(86., 86.)),
+                ui.id().with("engine"),
+                Sense::click(),
+            )
+            .on_hover_cursor(CursorIcon::PointingHand);
+        let action = if on {
+            "Отключить Zapret"
+        } else {
+            "Включить Zapret"
+        };
+        hit.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, action));
+        let hi = hit.hovered() || hit.has_focus();
+        pen.circle_filled(c, 48., Color32::from_rgb(44, 30, 24));
+        pen.circle_stroke(c, 47., Stroke::new(1_f32, ACCENT.gamma_multiply(0.55)));
+        pen.circle_filled(
+            c,
+            if hit.is_pointer_button_down_on() {
+                37.
+            } else {
+                40.
+            },
+            if hi {
+                Color32::from_rgb(255, 170, 110)
+            } else {
+                ACCENT
+            },
+        );
+        let stroke = Stroke::new(3.8_f32, BG);
+        pen.line_segment([c - vec2(0., 18.), c - vec2(0., 1.)], stroke);
+        pen.add(Shape::line(
+            (0..=60)
+                .map(|i| c + Vec2::angled(-1.01 + 5.16 * i as f32 / 60.) * 16.)
+                .collect(),
+            stroke,
+        ));
+        if hit.on_hover_text(action).clicked() {
+            self.run("toggle", "");
+        }
         if let Some(err) = p.error {
             ui.colored_label(Color32::LIGHT_RED, err);
         }
-        ui.add_space(9.);
-        card(ui, |ui| {
-            ui.scope(|ui| {
-                ui.spacing_mut().item_spacing.y = 4.;
-                ui.horizontal(|ui| {
-                    ui.strong("Проверка HTTPS")
-                        .on_hover_text("Время HTTP-запроса, не пинг голосового канала");
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui.small_button("Обновить").clicked() {
-                            self.probe();
-                        }
-                    });
-                });
-                ui.columns(2, |cols| {
-                    for (i, u) in cols.iter_mut().enumerate() {
-                        u.horizontal(|u| {
-                            u.colored_label(
-                                [Color32::from_rgb(147, 152, 255), Color32::LIGHT_RED][i],
-                                ["Discord", "YouTube"][i],
-                            );
-                            u.label(&self.services[i]);
-                        });
-                    }
-                });
-                let active = tg::running();
-                let accent = if active { GREEN } else { MUTED };
-                let action = if active {
-                    "Выключить TgWsProxy"
-                } else {
-                    "Включить TgWsProxy"
-                };
-                ui.horizontal(|ui| {
-                    ui.strong("TgWsProxy");
-                    let (dot, _) = ui.allocate_exact_size(vec2(8., 8.), Sense::hover());
-                    ui.painter().circle_filled(dot.center(), 3.5, accent);
-                    ui.colored_label(
-                        accent,
-                        if active {
-                            "Работает"
-                        } else {
-                            "Выключен"
-                        },
-                    )
-                    .on_hover_text("Состояние процесса TgWsProxy");
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let (r, res) = ui.allocate_exact_size(vec2(32., 32.), Sense::click());
-                        res.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, action));
-                        let res = res
-                            .on_hover_cursor(CursorIcon::PointingHand)
-                            .on_hover_text(action);
-                        let c = r.center();
-                        let pen = ui.painter();
-                        let high = res.hovered() || res.has_focus();
-                        pen.circle_filled(
-                            c,
-                            14.,
-                            accent.gamma_multiply(if high { 0.23 } else { 0.08 }),
-                        );
-                        pen.circle_stroke(
-                            c,
-                            14.,
-                            Stroke::new(1.4, if high { Color32::WHITE } else { accent }),
-                        );
-                        let stroke = Stroke::new(1.9, accent);
-                        pen.line_segment([c - vec2(0., 7.8), c - vec2(0., 0.6)], stroke);
-                        pen.add(Shape::line(
-                            (0..=32)
-                                .map(|i| c + Vec2::angled(-1.01 + 5.16 * i as f32 / 32.) * 6.6)
-                                .collect(),
-                            stroke,
-                        ));
-                        if res.clicked() {
-                            self.set_tg(!active);
-                        }
-                    });
-                });
+        ui.horizontal(|ui| {
+            ui.strong("Проверка HTTPS")
+                .on_hover_text("Время HTTP-запроса, не задержка голосовой связи");
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if ui.button("Обновить").clicked() {
+                    self.probe();
+                }
             });
         });
+        ui.columns(2, |cols| {
+            for (i, col) in cols.iter_mut().enumerate() {
+                let (tile, _) =
+                    col.allocate_exact_size(vec2(col.available_width(), 66.), Sense::hover());
+                let pen = col.painter();
+                pen.rect_filled(tile, 13, PANEL);
+                pen.rect_stroke(tile, 13, Stroke::new(1_f32, EDGE), StrokeKind::Inside);
+                let c = tile.left_center() + vec2(29., 0.);
+                if i == 0 {
+                    // Vector silhouette in logical pixels, also used at fractional display scales.
+                    let violet = Color32::from_rgb(145, 151, 255);
+                    let outline = [
+                        (-14., 5.7),
+                        (-13.8, 1.6),
+                        (-13., -2.2),
+                        (-11.7, -5.4),
+                        (-10.1, -8.),
+                        (-7.6, -9.2),
+                        (-5., -10.),
+                        (-4., -8.2),
+                        (-2., -8.5),
+                        (0., -8.6),
+                        (2., -8.5),
+                        (4., -8.2),
+                        (5., -10.),
+                        (7.6, -9.2),
+                        (10.1, -8.),
+                        (11.7, -5.4),
+                        (13., -2.2),
+                        (13.8, 1.6),
+                        (14., 5.7),
+                        (12., 7.4),
+                        (9.5, 8.9),
+                        (7., 10.),
+                        (5.35, 7.6),
+                        (7.8, 6.2),
+                        (7.1, 5.7),
+                        (4.7, 6.65),
+                        (2.5, 7.1),
+                        (0., 7.25),
+                        (-2.5, 7.1),
+                        (-4.7, 6.65),
+                        (-7.1, 5.7),
+                        (-7.8, 6.2),
+                        (-5.35, 7.6),
+                        (-7., 10.),
+                        (-9.5, 8.9),
+                        (-12., 7.4),
+                    ];
+                    let points: Vec<_> = outline.iter().map(|&(x, y)| c + vec2(x, y)).collect();
+                    let mut mesh = Mesh::default();
+                    mesh.colored_vertex(c, violet);
+                    for &p in &points {
+                        mesh.colored_vertex(p, violet);
+                    }
+                    let count = points.len() as u32;
+                    for n in 0..count {
+                        mesh.add_triangle(0, 1 + n, 1 + (n + 1) % count);
+                    }
+                    pen.add(Shape::mesh(mesh));
+                    pen.add(Shape::closed_line(points, Stroke::new(0.85_f32, violet)));
+                    for x in [-5., 5.] {
+                        pen.add(Shape::ellipse_filled(
+                            c + vec2(x, 0.6),
+                            vec2(2.45, 2.95),
+                            BG,
+                        ));
+                    }
+                } else {
+                    pen.rect_filled(
+                        Rect::from_center_size(c, vec2(26., 18.)),
+                        5,
+                        Color32::from_rgb(243, 80, 84),
+                    );
+                    pen.add(Shape::convex_polygon(
+                        vec![c + vec2(-2., -4.), c + vec2(4., 0.), c + vec2(-2., 4.)],
+                        INK,
+                        Stroke::NONE,
+                    ));
+                }
+                word(
+                    pen,
+                    c + vec2(24., 0.),
+                    Align2::LEFT_CENTER,
+                    ["Discord", "YouTube"][i],
+                    15.,
+                    Color32::from_gray(220),
+                );
+                word(
+                    pen,
+                    tile.right_center() - vec2(14., 0.),
+                    Align2::RIGHT_CENTER,
+                    &self.services[i],
+                    16.,
+                    INK,
+                );
+            }
+        });
+        let active = tg::running();
+        let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 68.), Sense::hover());
+        let pen = ui.painter();
+        pen.rect_filled(row, 13, PANEL);
+        pen.rect_stroke(row, 13, Stroke::new(1_f32, EDGE), StrokeKind::Inside);
+        let c = row.left_center() + vec2(28., 0.);
+        pen.circle_filled(c, 15., Color32::from_rgb(46, 65, 81));
+        pen.add(Shape::convex_polygon(
+            vec![
+                c + vec2(-9., 0.),
+                c + vec2(9., -7.),
+                c + vec2(5., 8.),
+                c + vec2(-2., 3.),
+                c + vec2(5., -3.),
+                c + vec2(-4., 2.),
+            ],
+            Color32::from_rgb(124, 200, 253),
+            Stroke::NONE,
+        ));
+        word(
+            pen,
+            c + vec2(27., -10.),
+            Align2::LEFT_CENTER,
+            "TgWsProxy",
+            16.,
+            INK,
+        );
+        word(
+            pen,
+            c + vec2(27., 10.),
+            Align2::LEFT_CENTER,
+            if active {
+                "Работает"
+            } else if tg::path().exists() {
+                "Выключен"
+            } else {
+                "Не установлен"
+            },
+            13.,
+            if active { READY } else { MUTED },
+        );
+        let sw = row.right_center() - vec2(42., 0.);
+        let toggle = ui
+            .interact(
+                Rect::from_center_size(sw, vec2(58., 42.)),
+                ui.id().with("tg"),
+                Sense::click(),
+            )
+            .on_hover_cursor(CursorIcon::PointingHand);
+        let action = if active {
+            "Выключить TgWsProxy"
+        } else {
+            "Включить TgWsProxy"
+        };
+        toggle.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, action));
+        let track = Rect::from_center_size(sw, vec2(46., 26.));
+        pen.rect_filled(
+            track,
+            13,
+            if active {
+                ACCENT
+            } else {
+                Color32::from_rgb(78, 78, 86)
+            },
+        );
+        if toggle.hovered() || toggle.has_focus() {
+            pen.rect_stroke(
+                track.expand(2.),
+                15,
+                Stroke::new(1_f32, INK),
+                StrokeKind::Outside,
+            );
+        }
+        pen.circle_filled(
+            sw + vec2(if active { 10. } else { -10. }, 0.),
+            10.,
+            if active { BG } else { INK },
+        );
+        if toggle.on_hover_text(action).clicked() {
+            self.set_tg(!active);
+        }
         card(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.strong("Стратегия обхода");
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.small_button("Автоподбор").clicked() {
+                    if ui.button("Автоподбор").clicked() {
                         self.run("auto", "");
                     }
                 });
@@ -788,7 +1038,7 @@ impl Personal {
                     ),
                 )
                 .on_hover_text(self.info.zapret_dir.as_deref().unwrap_or(""));
-                if ui.small_button("Папка…").clicked() {
+                if ui.button("Папка…").clicked() {
                     if let Some(d) = rfd::FileDialog::new().pick_folder() {
                         self.run("folder", &d.to_string_lossy());
                     }
@@ -956,7 +1206,7 @@ impl Personal {
             }
             let mut enabled = self.s.config.lock().unwrap().tg;
             if ui
-                .checkbox(&mut enabled, "Запускать вместе с Zapret Personal")
+                .checkbox(&mut enabled, "Запускать вместе с Zapret")
                 .changed()
             {
                 self.set_tg(enabled);
@@ -1040,7 +1290,7 @@ impl Personal {
         });
         card(ui, |ui| {
             ui.strong(format!(
-                "Zapret Personal {} · Flowseal {}",
+                "Zapret {} · Flowseal {}",
                 updates::VERSION,
                 self.info.local_version
             ));
@@ -1067,7 +1317,7 @@ fn card(ui: &mut Ui, body: impl FnOnce(&mut Ui)) {
         .fill(PANEL)
         .inner_margin(14)
         .corner_radius(15)
-        .stroke(Stroke::new(1_f32, Color32::from_rgb(37, 47, 65)))
+        .stroke(Stroke::new(1_f32, EDGE))
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             body(ui);
@@ -1088,7 +1338,7 @@ impl eframe::App for Personal {
         }
         if self.smoke {
             self.page = (self.frame / 4) % 4;
-            #[cfg(debug_assertions)]
+
             {
                 use eframe::icon_data::IconDataExt;
                 if self.frame % 4 == 2 {
@@ -1103,7 +1353,9 @@ impl eframe::App for Personal {
                                 rgba: image.pixels.iter().flat_map(|p| p.to_array()).collect(),
                             };
                             std::fs::write(
-                                self.app.0.join(format!("screen{}.png", self.page)),
+                                self.app
+                                    .0
+                                    .join(format!("screen{}.png", (self.page + 3) % 4)),
                                 data.to_png_bytes().unwrap(),
                             )
                             .unwrap();
@@ -1124,35 +1376,7 @@ impl eframe::App for Personal {
         CentralPanel::default()
             .frame(Frame::new().inner_margin(18).fill(BG))
             .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("Zapret").strong().size(21.));
-                    ui.label(RichText::new("PERSONAL").color(GREEN).size(12.));
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.small("winws2");
-                    });
-                });
-                ui.columns(4, |cols| {
-                    for (i, title) in ["Главная", "Фильтры", "Списки", "Сервис"]
-                        .iter()
-                        .enumerate()
-                    {
-                        let u = &mut cols[i];
-                        if u.add_sized(
-                            [u.available_width(), 34.],
-                            Button::new(*title)
-                                .fill(if self.page == i {
-                                    Color32::from_rgb(18, 105, 82)
-                                } else {
-                                    PANEL
-                                })
-                                .corner_radius(9),
-                        )
-                        .clicked()
-                        {
-                            self.page = i;
-                        }
-                    }
-                });
+                header(ui, &mut self.page);
                 if self.testing() {
                     if ui.button("Остановить автоподбор").clicked() {
                         cancel_autotest(self.s.clone());
@@ -1187,13 +1411,13 @@ impl eframe::App for Personal {
                 Window::new("Доступен выпуск").anchor(Align2::CENTER_CENTER,Vec2::ZERO).collapsible(false).resizable(false).show(ctx,|ui|{
                     ui.set_width(325.);
                     ui.heading(o.part.name());
-                    ui.colored_label(GREEN,format!("{}  →  {}{}",if o.current=="0.0.0"{"Установка"}else{&o.current},o.version,if o.size==0{String::new()}else{format!("   ·   {:.1} МБ",o.size as f64/1048576.)}));
+                    ui.colored_label(ACCENT,format!("{}  →  {}{}",if o.current=="0.0.0"{"Установка"}else{&o.current},o.version,if o.size==0{String::new()}else{format!("   ·   {:.1} МБ",o.size as f64/1048576.)}));
                     ui.small(format!("GitHub · {}",o.part.repo()));
                     ui.label(match o.part{updates::Part::Shell=>"Проверим SHA-256 и подпись Ed25519. Новая версия вступит в силу после перезапуска.",updates::Part::Engine=>"Проверим SHA-256 и подпись драйвера. Работающий движок перезапустится.",updates::Part::Proxy=>"Проверим SHA-256. При первой установке прокси запустится вместе с приложением."});
                     ui.collapsing("SHA-256",|ui|{ui.label(&o.digest);});
                     ui.horizontal(|ui|{
                         if ui.button("Не сейчас").clicked(){self.offers.pop_front();self.msg="Загрузка отменена".into();self.update_note.clear();}
-                        if ui.add(Button::new("Скачать и установить").fill(Color32::from_rgb(18,105,82))).clicked(){
+                        if ui.add(Button::new("Скачать и установить").fill(Color32::from_rgb(155,70,30))).clicked(){
                             self.offers.pop_front();self.busy=true;self.update_note.clear();self.msg="Загрузка и проверка…".into();
                             let a=self.app.clone();let s=self.s.clone();
                             tokio::spawn(async move{
@@ -1269,7 +1493,7 @@ fn main() {
             Ok(None) => return,
             Err(e) => {
                 rfd::MessageDialog::new()
-                    .set_title("Zapret Personal")
+                    .set_title("Zapret")
                     .set_description(e.to_string())
                     .show();
                 return;
@@ -1278,7 +1502,7 @@ fn main() {
     };
     let opts = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
-            .with_inner_size([460., 680.])
+            .with_inner_size([504., 690.])
             .with_resizable(false)
             .with_maximize_button(false)
             .with_minimize_button(false)
@@ -1286,14 +1510,14 @@ fn main() {
         ..Default::default()
     };
     let r = eframe::run_native(
-        "Zapret Personal",
+        "Zapret",
         opts,
         Box::new(move |cc| Ok(Box::new(Personal::new(cc, smoke, signal)))),
     );
     if let Err(e) = r {
         if !smoke {
             rfd::MessageDialog::new()
-                .set_title("Zapret Personal")
+                .set_title("Zapret")
                 .set_description(e.to_string())
                 .show();
         }

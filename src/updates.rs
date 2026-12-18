@@ -14,7 +14,7 @@ pub enum Part {
 impl Part {
     pub fn name(self) -> &'static str {
         match self {
-            Self::Shell => "Zapret Personal",
+            Self::Shell => "Zapret",
             Self::Engine => "Zapret Discord YouTube",
             Self::Proxy => "TgWsProxy",
         }
