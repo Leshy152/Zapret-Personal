@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod conflict;
 mod elevation;
 mod happ;
 mod instance;
@@ -828,7 +829,9 @@ impl Personal {
             self.run("toggle", "");
         }
         if let Some(err) = p.error {
-            ui.colored_label(Color32::LIGHT_RED, err);
+            if self.msg != err {
+                ui.colored_label(Color32::LIGHT_RED, err);
+            }
         }
         ui.horizontal(|ui| {
             ui.strong("Проверка HTTPS")

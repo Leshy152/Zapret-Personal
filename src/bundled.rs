@@ -45,7 +45,7 @@ pub fn ensure_bundled_ready(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(target)
 }
 
-fn resolve_ascii_runtime_dir(app: &AppHandle) -> PathBuf {
+pub(crate) fn resolve_ascii_runtime_dir(app: &AppHandle) -> PathBuf {
     let folder_name = format!("zapret-v{BUNDLED_VERSION}");
 
     if let Ok(local_data) = app.path().app_local_data_dir() {

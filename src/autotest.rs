@@ -92,6 +92,7 @@ pub fn spawn_autotest(
         let mut passed_count = 0usize;
         let mut tested_count = 0usize;
         let mut cancelled = false;
+        let mut conflict = None;
 
         for (idx, item) in strategies.iter().enumerate() {
             if cancel_flag.load(Ordering::Relaxed) {
@@ -125,6 +126,16 @@ pub fn spawn_autotest(
             })
             .await;
 
+            if let Ok(st) = &start_res {
+                if st
+                    .error
+                    .as_deref()
+                    .is_some_and(|e| e.starts_with(crate::conflict::BUSY))
+                {
+                    conflict = Some(st.clone());
+                    break;
+                }
+            }
             let started_ok = match start_res {
                 Ok(st) => st.state == "running",
                 Err(_) => false,
@@ -169,7 +180,9 @@ pub fn spawn_autotest(
         }
 
         // Apply best candidate if found and not cancelled; otherwise stop cleanly.
-        let (applied, final_status, message) = if cancelled {
+        let (applied, final_status, message) = if let Some(st) = conflict {
+            (false, st.clone(), st.error.unwrap_or_default())
+        } else if cancelled {
             let proc_arc = Arc::clone(&process);
             let st = tokio::task::spawn_blocking(move || proc_arc.lock().unwrap().stop())
                 .await
